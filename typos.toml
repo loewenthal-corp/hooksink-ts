@@ -1,0 +1,14 @@
+[files]
+extend-exclude = [
+  "coverage/",
+  "dist/",
+  "node_modules/",
+  "pnpm-lock.yaml",
+]
+
+[default.extend-words]
+hooksink = "hooksink"
+mrkdwn = "mrkdwn"
+publint = "publint"
+tsup = "tsup"
+zizmor = "zizmor"

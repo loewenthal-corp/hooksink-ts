@@ -1,0 +1,10 @@
+title = "hooksink-ts gitleaks config"
+
+[allowlist]
+description = "Known generated and dependency files"
+paths = [
+  '''(^|/)coverage/''',
+  '''(^|/)dist/''',
+  '''(^|/)node_modules/''',
+  '''(^|/)pnpm-lock\.yaml$''',
+]

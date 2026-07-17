@@ -1,0 +1,127 @@
+---
+version: "3"
+
+output: group
+
+vars:
+  ROOT: "{{.TASKFILE_DIR}}"
+  PNPM: "{{.ROOT}}/bin/pnpm"
+  NODE: "{{.ROOT}}/bin/node"
+  ACTIONLINT: "{{.ROOT}}/bin/actionlint"
+  GITLEAKS: "{{.ROOT}}/bin/gitleaks"
+  TYPOS: "{{.ROOT}}/bin/typos"
+  ZIZMOR: "{{.ROOT}}/bin/zizmor"
+
+tasks:
+  do:
+    desc: "Run all quality checks"
+    cmds:
+      - task: format
+      - task: build
+      - task: lint
+      - task: test::ci
+      - task: package::check
+      - task: examples::check
+      - task: security
+
+  init:
+    desc: "Install dependencies from the lockfile"
+    cmds:
+      - "{{.PNPM}} install --frozen-lockfile"
+
+  format:
+    desc: "Format TypeScript, JavaScript, JSON, and Markdown"
+    aliases: [fmt, f]
+    cmds:
+      - "{{.PNPM}} format"
+
+  lint:
+    desc: "Run all linting and type checks"
+    aliases: [l]
+    deps:
+      - lint::code
+      - lint::types
+      - lint::workflows
+      - lint::spelling
+
+  lint::code:
+    desc: "Lint source, tests, examples, and configuration"
+    cmds:
+      - "{{.PNPM}} lint"
+
+  lint::types:
+    desc: "Type-check in strict mode"
+    cmds:
+      - "{{.PNPM}} typecheck"
+
+  lint::workflows:
+    desc: "Lint GitHub Actions workflow syntax"
+    cmds:
+      - "{{.ACTIONLINT}}"
+
+  lint::spelling:
+    desc: "Check spelling in code, docs, and configuration"
+    cmds:
+      - "{{.TYPOS}} --format brief"
+
+  build:
+    desc: "Build ESM, CommonJS, and declarations for every entry point"
+    cmds:
+      - "{{.PNPM}} build"
+
+  test:
+    desc: "Run unit and adapter tests"
+    aliases: [t]
+    cmds:
+      - "{{.PNPM}} test"
+
+  test::ci:
+    desc: "Run tests with coverage thresholds"
+    cmds:
+      - "{{.PNPM}} test:coverage"
+
+  package::check:
+    desc: "Validate published files, exports, and declarations"
+    cmds:
+      - "{{.PNPM}} pack:check"
+      - "{{.PNPM}} pack --pack-destination dist"
+
+  examples::check:
+    desc: "Syntax-check examples and run the built-package smoke test"
+    cmds:
+      - "{{.NODE}} --check examples/node/server.mjs"
+      - "{{.NODE}} --check examples/bun/server.mjs"
+      - "{{.NODE}} --check examples/cloudflare/worker.mjs"
+      - "{{.NODE}} test/runtime-smoke.mjs"
+
+  security:
+    desc: "Run dependency, secret, and workflow security checks"
+    aliases: [sec]
+    cmds:
+      - task: security::dependencies
+      - task: security::gitleaks
+      - task: security::zizmor
+
+  security::dependencies:
+    desc: "Audit production npm dependencies"
+    cmds:
+      - "{{.PNPM}} audit --prod --audit-level high"
+
+  security::gitleaks:
+    desc: "Scan the working tree for leaked secrets"
+    cmds:
+      - "{{.GITLEAKS}} detect --source . --no-git --redact --no-banner"
+
+  security::zizmor:
+    desc: "Audit repository-owned GitHub Actions workflows"
+    cmds:
+      - >-
+        {{.ZIZMOR}} --offline --min-severity medium
+        .github/workflows/ci.yaml
+        .github/workflows/release.yaml
+        .github/workflows/codeql.yaml
+
+  clean:
+    desc: "Remove generated build, coverage, and Task artifacts"
+    cmds:
+      - rm -rf dist coverage .task

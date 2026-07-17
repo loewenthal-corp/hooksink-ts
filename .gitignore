@@ -1,0 +1,7 @@
+.envrc.local
+.hermit/
+.task/
+coverage/
+dist/
+node_modules/
+*.tgz
